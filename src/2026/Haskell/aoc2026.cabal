@@ -47,6 +47,7 @@ library
   build-depends:
       aoc-utils
     , base >=4.7 && <5
+    , containers
   default-language: Haskell2010
 
 executable Haskell-exe
@@ -62,6 +63,7 @@ executable Haskell-exe
       aoc-utils
     , aoc2026
     , base >=4.7 && <5
+    , containers
   default-language: Haskell2010
 
 test-suite Haskell-test
@@ -78,4 +80,5 @@ test-suite Haskell-test
       aoc-utils
     , aoc2026
     , base >=4.7 && <5
+    , containers
   default-language: Haskell2010

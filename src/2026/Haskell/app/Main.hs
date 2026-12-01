@@ -5,10 +5,10 @@ import           AoCUtils.Interactive (aocMain)
 import           Solvers              (solvers)
 
 inputPath :: FilePath
-inputPath = "../../../data/inputs/2025"
+inputPath = "../../../data/inputs/2026"
 
 resultsPath :: FilePath
-resultsPath = "../../../data/results/2025"
+resultsPath = "../../../data/results/2026"
 
 main :: IO ()
 main = aocMain $ mkConfig solvers inputPath resultsPath custom
