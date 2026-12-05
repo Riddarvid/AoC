@@ -1,7 +1,7 @@
 module Days.Day4 (solve) where
-import AoCUtils.Days (Solver)
-import Data.List (find)
-import Data.Maybe (fromJust)
+import           AoCUtils.Days (Solver)
+import           Data.List     (find)
+import           Data.Maybe    (fromJust)
 
 type Barcode = [Maybe Char]
 
@@ -36,7 +36,7 @@ doOffsetsMapToUniqueElement n = go $ replicate n Nothing
     go :: [Maybe Char] -> Barcode -> Bool
     go _ [] = True
     go representatives barcode = case tryMergePairs pairs of
-      Nothing -> False
+      Nothing               -> False
       Just representatives' -> go representatives' barcode'
       where
         (candidates, barcode') = splitAt n barcode

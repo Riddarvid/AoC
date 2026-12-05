@@ -1,9 +1,9 @@
 {-# OPTIONS_GHC -Wno-x-partial -Wno-unrecognised-warning-flags #-}
 module Days.Day5 (solve) where
-import AoCUtils.Days (Solver)
-import Control.Monad.State (State, MonadState (get, put), execState)
-import Data.Set (Set)
-import qualified Data.Set as Set
+import           AoCUtils.Days       (Solver)
+import           Control.Monad.State (MonadState (get, put), State, execState)
+import           Data.Set            (Set)
+import qualified Data.Set            as Set
 
 data Button = Append Char | Multiply Int | Divide Int | Replace Char Char | Oct | Backspace
   deriving (Show)
@@ -30,7 +30,7 @@ parseButton text = case head text of
   '/' -> Divide $ digitAt' 1
   'o' -> Oct
   'b' -> Backspace
-  _ -> if length text == 1 
+  _ -> if length text == 1
     then Append $ head text
     else Replace (head text) (text !! 3)
   where
@@ -80,26 +80,26 @@ explorePossibleNumbers isValidState buttons = go 0
 
 pressButton :: Int -> Button -> Int
 pressButton n button = case button of
-  Append a -> append a nString
-  Multiply a -> n * a
-  Divide a -> n `div` a
+  Append a    -> append a nString
+  Multiply a  -> n * a
+  Divide a    -> n `div` a
   Replace a b -> read $ replace a b nString
-  Oct -> read $ toOct n
-  Backspace -> read $ backspace nString
+  Oct         -> read $ toOct n
+  Backspace   -> read $ backspace nString
   where
     nString = show n
 
 append :: Char -> String -> Int
 append c nString = case nString of
   "0" -> read [c]
-  _ -> read (nString ++ [c])
+  _   -> read (nString ++ [c])
 
 replace :: Eq a => a -> a -> [a] -> [a]
 replace from to = map (\c -> if c == from then to else c)
 
 toOct :: Int -> String
 toOct n = case toOct' n "" of
-  "" -> "0"
+  ""  -> "0"
   res -> res
 
 toOct' :: Int -> String -> String
@@ -112,5 +112,5 @@ toOct' n digits
 
 backspace :: String -> String
 backspace nString = case init nString of
-  "" -> "0"
+  ""  -> "0"
   res -> res
