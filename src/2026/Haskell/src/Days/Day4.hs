@@ -1,11 +1,9 @@
 module Days.Day4 (solve) where
 import AoCUtils.Days (Solver)
 import Data.List (find)
-import Data.Maybe (fromJust, catMaybes)
+import Data.Maybe (fromJust)
 
-newtype Barcode = Barcode {
-  unBarcode :: [Maybe Char]
-}
+type Barcode = [Maybe Char]
 
 solve :: Solver
 solve input = let
@@ -18,40 +16,39 @@ parseInput :: String -> [Barcode]
 parseInput = map parseBarcode . lines
 
 parseBarcode :: String -> Barcode
-parseBarcode = Barcode . map (\c -> if c == '?' then Nothing else Just c)
+parseBarcode = map (\c -> if c == '?' then Nothing else Just c)
 
 solve1 :: [Barcode] -> Int
 solve1 = sum . map findMinInstructions
 
 solve2 :: [Barcode] -> Int
-solve2 = findMinInstructions . mergeBarcodes
-
-mergeBarcodes :: [Barcode] -> Barcode
-mergeBarcodes = Barcode . concatMap unBarcode
+solve2 = findMinInstructions . concat
 
 findMinInstructions :: Barcode -> Int
 findMinInstructions barcode = fromJust $ find (isValidCodeLength barcode) [1 ..]
 
 isValidCodeLength :: Barcode -> Int -> Bool
-isValidCodeLength (Barcode barcode) cycleLength = all isValidOffsetList $ splitIntoNLists cycleLength barcode
+isValidCodeLength barcode = flip doOffsetsMapToUniqueElement barcode
 
-isValidOffsetList :: [Maybe Char] -> Bool
-isValidOffsetList = allSame . catMaybes
-
-splitIntoNLists :: Int -> [a] -> [[a]]
-splitIntoNLists n xs = case xs of
-  [] -> replicate n []
-  _ -> appendIfHeadExists heads tails
+doOffsetsMapToUniqueElement :: Int -> Barcode -> Bool
+doOffsetsMapToUniqueElement n = go $ replicate n Nothing
   where
-    (heads, xs') = splitAt n xs
-    tails = splitIntoNLists n xs'
+    go :: [Maybe Char] -> Barcode -> Bool
+    go _ [] = True
+    go representatives barcode = case tryMergePairs pairs of
+      Nothing -> False
+      Just representatives' -> go representatives' barcode'
+      where
+        (candidates, barcode') = splitAt n barcode
+        pairs = zip candidates representatives
 
-appendIfHeadExists :: [a] -> [[a]] -> [[a]]
-appendIfHeadExists [] tails = tails
-appendIfHeadExists (x : heads) (xs : tails) = (x : xs) : appendIfHeadExists heads tails
-appendIfHeadExists _ [] = error "Tails should be at least as long as heads"
+tryMergePairs :: Eq a => [(Maybe a, Maybe a)] -> Maybe [Maybe a]
+tryMergePairs = mapM (uncurry tryMergePair)
 
-allSame :: Eq a => [a] -> Bool
-allSame xs = case xs of
-  (x : xs') -> all (== x) xs'
-  [] -> True
+-- Returns nothing if the merge was not possible.
+tryMergePair :: Eq a => Maybe a -> Maybe a -> Maybe (Maybe a)
+tryMergePair a b = case a of
+  Nothing -> Just b
+  Just a' -> case b of
+    Nothing -> Just a
+    Just b' -> if a' == b' then Just a else Nothing
