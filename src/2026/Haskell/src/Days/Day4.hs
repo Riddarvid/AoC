@@ -1,9 +1,7 @@
 module Days.Day4 (solve) where
 import AoCUtils.Days (Solver)
-import Data.Map (Map)
-import qualified Data.Map as Map
-import Data.List (sort)
-import qualified Data.Set as Set
+import Data.List (find)
+import Data.Maybe (fromJust, catMaybes)
 
 newtype Barcode = Barcode {
   unBarcode :: [Maybe Char]
@@ -32,32 +30,28 @@ mergeBarcodes :: [Barcode] -> Barcode
 mergeBarcodes = Barcode . concatMap unBarcode
 
 findMinInstructions :: Barcode -> Int
-findMinInstructions barcode = length (takeWhile not $ map (isValidCodeLength indexMap) [1 .. ]) + 1
+findMinInstructions barcode = fromJust $ find (isValidCodeLength barcode) [1 ..]
+
+isValidCodeLength :: Barcode -> Int -> Bool
+isValidCodeLength (Barcode barcode) cycleLength = all isValidOffsetList $ splitIntoNLists cycleLength barcode
+
+isValidOffsetList :: [Maybe Char] -> Bool
+isValidOffsetList = allSame . catMaybes
+
+splitIntoNLists :: Int -> [a] -> [[a]]
+splitIntoNLists n xs = case xs of
+  [] -> replicate n []
+  _ -> appendIfHeadExists heads tails
   where
-    indexMap = createIndexMap barcode
+    (heads, xs') = splitAt n xs
+    tails = splitIntoNLists n xs'
 
-createIndexMap :: Barcode -> Map Char [Int]
-createIndexMap (Barcode colors) = foldl storeIndex Map.empty $ zip [0 ..] colors
+appendIfHeadExists :: [a] -> [[a]] -> [[a]]
+appendIfHeadExists [] tails = tails
+appendIfHeadExists (x : heads) (xs : tails) = (x : xs) : appendIfHeadExists heads tails
+appendIfHeadExists _ [] = error "Tails should be at least as long as heads"
 
-storeIndex :: Map Char [Int] -> (Int, Maybe Char) -> Map Char [Int]
-storeIndex indexMap (index, color') = case color' of
-  Nothing -> indexMap
-  Just color -> Map.insert color indexList indexMap
-    where
-      indexList = case Map.lookup color indexMap of
-        Nothing -> [index]
-        Just indexList' -> index : indexList'
-
--- For each color, compute what indexes it would need to have (index % cycle length)
--- Then check that the lists for each color do not overlap
-isValidCodeLength :: Map Char [Int] -> Int -> Bool
-isValidCodeLength indexMap cycleLength = 
-  not $ hasDuplicates $ sort $ concatMap (findOffsets cycleLength . snd) (Map.toList indexMap)
-
-findOffsets :: Int -> [Int] -> [Int]
-findOffsets cycleLength = Set.toList . Set.fromList . map (`mod` cycleLength)
-
-hasDuplicates :: Eq a => [a] -> Bool
-hasDuplicates xs = case xs of
-  (x : y : xs') -> (x == y) || hasDuplicates (y : xs')
-  _ -> False
+allSame :: Eq a => [a] -> Bool
+allSame xs = case xs of
+  (x : xs') -> all (== x) xs'
+  [] -> True
