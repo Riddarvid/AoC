@@ -1,11 +1,11 @@
 module Days.Day2 (solve) where
-import AoCUtils.Days (Solver)
-import Data.List (elemIndex)
-import Data.Maybe (fromJust, fromMaybe)
+import           AoCUtils.Days      (Solver)
+import           Data.List          (elemIndex)
+import           Data.List.NonEmpty (NonEmpty)
 import qualified Data.List.NonEmpty as NE
-import Data.List.NonEmpty (NonEmpty)
-import Data.Map (Map)
-import qualified Data.Map as Map
+import           Data.Map           (Map)
+import qualified Data.Map           as Map
+import           Data.Maybe         (fromJust, fromMaybe)
 
 solve :: Solver
 solve input = let
@@ -14,6 +14,7 @@ solve input = let
   part2 = solve2 program
   in (show part1, show part2)
 
+-- Here, we simply iterate over the input, calculating one distance per character in the input. Hence, O(n).
 solve1 :: [Char] -> Int
 solve1 = totalDistance
 
@@ -42,7 +43,7 @@ optimalOrder = NE.head waypointPattern : reverse (NE.tail waypointPattern)
 
 -- Technically we could use a more efficient representation of the program now,
 -- but I'll keep the inefficient one in order to be able to reuse part 1.
-
+-- The optimization is O(n) + C(solve1), which is O(n).
 solve2 :: [Char] -> Int
 solve2 = totalDistance . optimizeProgram
 
