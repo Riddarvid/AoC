@@ -30,15 +30,16 @@ solve2 = countSquares vectorIsInFirstQuadrant
 
 -- O(n^2), but we only consider pairs whose vector falls in the first quadrant,
 -- meaning that we discard ~3/4 of the pairs.
-countSquares :: (Point2 Int -> Point2 Int -> Bool) -> Set (Point2 Int) -> Int
-countSquares isValidPair treeSet =
-  length $ filter (uncurry $ isClockwiseSquare treeSet) $ filter (uncurry isValidPair) treePairs
+countSquares :: (Point2 Int -> Bool) -> Set (Point2 Int) -> Int
+countSquares isValidVector treeSet = length
+  $ filter (uncurry $ isSideOfClockwiseSquare treeSet)
+  $ filter (isValidVector . uncurry vectorBetween) treePairs
   where
     treeList = Set.toList treeSet
     treePairs = [(x, y) | x <- treeList, y <- treeList]
 
-isClockwiseSquare :: Set (Point2 Int) -> Point2 Int -> Point2 Int -> Bool
-isClockwiseSquare treeSet p1 p2 = Set.member p3 treeSet && Set.member p4 treeSet
+isSideOfClockwiseSquare :: Set (Point2 Int) -> Point2 Int -> Point2 Int -> Bool
+isSideOfClockwiseSquare treeSet p1 p2 = Set.member p3 treeSet && Set.member p4 treeSet
   where
     vector = vectorBetween p1 p2
     rightRotatedVector = rotateRight90 vector
@@ -48,12 +49,8 @@ isClockwiseSquare treeSet p1 p2 = Set.member p3 treeSet && Set.member p4 treeSet
 rotateRight90 :: Point2 Int -> Point2 Int
 rotateRight90 (P2 x y) = P2 y (-x)
 
-vectorIsAlongPositiveXAxis :: Point2 Int -> Point2 Int -> Bool
-vectorIsAlongPositiveXAxis p1 p2 = vy == 0 && vx > 0
-  where
-    P2 vx vy = vectorBetween p1 p2
+vectorIsAlongPositiveXAxis :: Point2 Int -> Bool
+vectorIsAlongPositiveXAxis (P2 vx vy) = vy == 0 && vx > 0
 
-vectorIsInFirstQuadrant :: Point2 Int -> Point2 Int -> Bool
-vectorIsInFirstQuadrant p1 p2 = vx > 0 && vy >= 0
-  where
-    P2 vx vy = vectorBetween p1 p2
+vectorIsInFirstQuadrant :: Point2 Int -> Bool
+vectorIsInFirstQuadrant (P2 vx vy) = vx > 0 && vy >= 0
