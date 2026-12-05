@@ -1,10 +1,12 @@
 {-# LANGUAGE TupleSections #-}
+
 module Days.Day3 (solve) where
-import AoCUtils.Days (Solver)
-import Data.Set (Set)
-import AoCUtils.Geometry (Point2 (P2), Point (vectorBetween, moveBy))
-import AoCUtils.Matrices (matrixToMapList)
-import qualified Data.Set as Set
+
+import           AoCUtils.Days     (Solver)
+import           AoCUtils.Geometry (Point (moveBy, vectorBetween), Point2 (P2))
+import           AoCUtils.Matrices (matrixToMapList)
+import           Data.Set          (Set)
+import qualified Data.Set          as Set
 
 solve :: Solver
 solve input = let
@@ -19,28 +21,21 @@ parseInput input = Set.fromList $ map fst $ filter (\(_, c) -> c == '#') mapList
     (mapList, _, _) = matrixToMapList $ lines input
 
 solve1 :: Set (Point2 Int) -> Int
-solve1 = countSquares isRightAngle
+solve1 = countSquares vectorIsAlongPositiveXAxis
 
 solve2 :: Set (Point2 Int) -> Int
-solve2 = countSquares (\_ _ -> True)
+solve2 = countSquares vectorIsInFirstQuadrant
 
 -- Common --------------
 
--- Each side of a square will result in a hit, so we divide by 4 at the end
+-- O(n^2), but we only consider pairs whose vector falls in the first quadrant,
+-- meaning that we discard ~3/4 of the pairs.
 countSquares :: (Point2 Int -> Point2 Int -> Bool) -> Set (Point2 Int) -> Int
-countSquares isValidPair treeSet = 
-  sum (map (uncurry $ countSquaresWithSide treeSet) $ filter (uncurry isValidPair) treePairs) `div` 4
+countSquares isValidPair treeSet =
+  length $ filter (uncurry $ isClockwiseSquare treeSet) $ filter (uncurry isValidPair) treePairs
   where
     treeList = Set.toList treeSet
-    treePairs = mkPairs treeList
-
-mkPairs :: [a] -> [(a, a)]
-mkPairs [] = []
-mkPairs (x : xs) = map (x,) xs ++ mkPairs xs
-
-countSquaresWithSide :: Set (Point2 Int) -> Point2 Int -> Point2 Int -> Int
-countSquaresWithSide treeSet p1 p2 = 
-  length $ filter id [isClockwiseSquare treeSet p1 p2, isClockwiseSquare treeSet p2 p1]
+    treePairs = [(x, y) | x <- treeList, y <- treeList]
 
 isClockwiseSquare :: Set (Point2 Int) -> Point2 Int -> Point2 Int -> Bool
 isClockwiseSquare treeSet p1 p2 = Set.member p3 treeSet && Set.member p4 treeSet
@@ -53,5 +48,12 @@ isClockwiseSquare treeSet p1 p2 = Set.member p3 treeSet && Set.member p4 treeSet
 rotateRight90 :: Point2 Int -> Point2 Int
 rotateRight90 (P2 x y) = P2 y (-x)
 
-isRightAngle :: Point2 Int -> Point2 Int -> Bool
-isRightAngle (P2 x1 y1) (P2 x2 y2) = x1 == x2 || y1 == y2
+vectorIsAlongPositiveXAxis :: Point2 Int -> Point2 Int -> Bool
+vectorIsAlongPositiveXAxis p1 p2 = vy == 0 && vx > 0
+  where
+    P2 vx vy = vectorBetween p1 p2
+
+vectorIsInFirstQuadrant :: Point2 Int -> Point2 Int -> Bool
+vectorIsInFirstQuadrant p1 p2 = vx > 0 && vy >= 0
+  where
+    P2 vx vy = vectorBetween p1 p2
