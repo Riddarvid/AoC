@@ -37,6 +37,7 @@ library
       Days.Day8
       Days.Day9
       Solvers
+      Utils.Memo
   other-modules:
       Paths_aoc2026
   autogen-modules:
