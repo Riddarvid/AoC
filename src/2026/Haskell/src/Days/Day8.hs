@@ -28,13 +28,19 @@ solve2 seed passwordStart = findPassword seed (passwordStart + 100000000000000)
 findPassword :: String -> Integer -> Integer -> String
 findPassword seed passwordStart passwordLength = map (findCharForIndex seed) [passwordStart .. passwordStart + passwordLength - 1]
 
-rangesForLength :: Int -> [(Integer, Integer)]
-rangesForLength seedLength = iterate (\(i, n) -> (i + n, n + 1)) (toInteger seedLength + 1, 1)
-
+-- i = n (n + 1) / 2 + seedLength ->
+-- n ^ 2 + n + 2 (seedLength - i) = 0
 findRangeFor :: Int -> Integer -> (Integer, Integer)
-findRangeFor seedLength n = head $ dropWhile (\(start, length') -> start + length' - 1 < n) ranges
+findRangeFor seedLength i = (rangeStart, n)
   where
-    ranges = rangesForLength seedLength
+    n = findIteration seedLength i
+    n' = n - 1
+    rangeStart = (n' * (n' + 1) `div` 2) + toInteger seedLength + 1
+
+findIteration :: Int -> Integer -> Integer
+findIteration seedLength i = ceiling ((sqrt (8 * c + 1) - 1) / 2)
+  where
+    c = fromIntegral (i - toInteger seedLength) :: Double
 
 findIndexGeneratedBy :: Int -> Integer -> Integer
 findIndexGeneratedBy seedLength n = sourceStart + rangeLength - 1 - offset
