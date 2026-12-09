@@ -1,13 +1,14 @@
+{-# OPTIONS_GHC -Wno-x-partial -Wno-unrecognised-warning-flags #-}
 {-# LANGUAGE InstanceSigs #-}
 module Days.Day9 (solve) where
 import           AoCUtils.Days     (Solver)
 import           AoCUtils.Geometry (Point (moveBy), Point2 (P2), findDimensions)
 import           AoCUtils.Matrices (matrixToMapList)
+import           Data.Foldable     (find)
 import           Data.Map          (Map)
 import qualified Data.Map          as Map
 import           Data.Maybe        (catMaybes, fromJust, mapMaybe)
-import           Data.Set          (Set)
-import qualified Data.Set          as Set
+import           Debug.Trace       (trace, traceShow, traceShowId)
 
 data Tile = Obstruction | Unknown | Vertical | Horizontal | DownRight | DownLeft | UpRight | UpLeft
   deriving (Eq)
@@ -20,8 +21,6 @@ type Pos = Point2 Int
 
 type TileMap = Map Pos Tile
 
-type TileSet = Set Pos
-
 data Direction = DUp | DRight | DDown | DLeft
   deriving (Eq, Show)
 
@@ -29,7 +28,8 @@ solve :: Solver
 solve input = let
   tileMap = parseTileMap input
   part1 = solve1 tileMap
-  in (show part1, "")
+  part2 = solve2 tileMap
+  in (show part1, show part2)
 
 parseTileMap :: String -> TileMap
 parseTileMap input = Map.map parseTile $ Map.fromList charMapList
@@ -50,21 +50,21 @@ parseTile c = case c of
 
 -- Solution -------------------------------
 
-solve1 :: TileMap -> Int
+solve1 :: TileMap -> Integer
 solve1 tileMap = calculateScore fullTileMap
   where
-    fullTileMap = fromJust $ inferUntilDone tileMap
+    fullTileMap = fromJust $ inferAsFarAsPossible tileMap
 
-calculateScore :: TileMap -> Int
+calculateScore :: TileMap -> Integer
 calculateScore = sum . Map.mapWithKey calculateTileScore
 
-calculateTileScore :: Pos -> Tile -> Int
+calculateTileScore :: Pos -> Tile -> Integer
 calculateTileScore p tile = baseTime * positionFactor
   where
     baseTime = getBaseTime tile
     positionFactor = getPositionFactor p
 
-getBaseTime :: Tile -> Int
+getBaseTime :: Tile -> Integer
 getBaseTime tile = case tile of
   Obstruction -> 0
   Unknown     -> 0
@@ -75,17 +75,17 @@ getBaseTime tile = case tile of
   UpRight     -> 11
   UpLeft      -> 13
 
-getPositionFactor :: Pos -> Int
-getPositionFactor (P2 x y) = 1 + y + (1000 * x)
+getPositionFactor :: Pos -> Integer
+getPositionFactor (P2 x y) = 1 + toInteger y + (1000 * toInteger x)
 
-inferUntilDone :: TileMap -> Maybe TileMap
-inferUntilDone tileMap = do
+inferAsFarAsPossible :: TileMap -> Maybe TileMap
+inferAsFarAsPossible tileMap = do
   inferred <- infer tileMap
   if null inferred
     then return tileMap
     else do
       let tileMap' = foldr (uncurry Map.insert) tileMap inferred
-      inferUntilDone tileMap'
+      inferAsFarAsPossible tileMap'
 
 infer :: TileMap -> Maybe [(Pos, Tile)]
 infer tileMap = fmap catMaybes $ mapM (inferTile tileMap) $ Map.keys $ Map.filter (== Unknown) tileMap
@@ -110,7 +110,7 @@ inferTile tileMap pos = case tilesFacingUs of
         else Just Nothing
   where
     tilesFacingUs = getTilesFacingUs pos tileMap
-    tilesNotFacingUs = getTilesNotFacingUs pos tileMap
+    tilesNotFacingUs = getTilesFacingAway pos tileMap
 
 getTilesFacingUs :: Pos -> TileMap -> [Direction]
 getTilesFacingUs p tileMap = filter (facesUs p tileMap) allDirections
@@ -124,8 +124,8 @@ facesUs p tileMap direction = case Map.lookup other tileMap of
   where
     other = p `moveBy` (directionToVector direction)
 
-getTilesNotFacingUs :: Pos -> TileMap -> [Direction]
-getTilesNotFacingUs p tileMap = filter (facesAway p tileMap) allDirections
+getTilesFacingAway :: Pos -> TileMap -> [Direction]
+getTilesFacingAway p tileMap = filter (facesAway p tileMap) allDirections
 
 facesAway :: Pos -> TileMap -> Direction -> Bool
 facesAway p tileMap direction = case Map.lookup other tileMap of
@@ -143,6 +143,9 @@ otherDirections d1 d2 = case filter (\d -> d /= d1 && d /= d2) allDirections of
 
 allDirections :: [Direction]
 allDirections = [DUp, DRight, DDown, DLeft]
+
+allKnownTiles :: [Tile]
+allKnownTiles = [Vertical, Horizontal, DownRight, DownLeft, UpRight, UpLeft]
 
 tileToDirections :: Tile -> Maybe (Direction, Direction)
 tileToDirections tile = case tile of
@@ -193,11 +196,34 @@ oppositeDir direction = case direction of
 -- We also need to properly handle the cases where inference is not possible, due to invalid constructions.
 -- I think that would be if a tile ever had more than two incoming connections, or more than two blocking neighbors.
 
-solve2 :: TileMap -> Int
-solve2 tileMap = inferFully (fromJust $ inferUntilDone tileMap)
+solve2 :: TileMap -> Integer
+solve2 tileMap = trace (showTileMap tileMap') calculateScore tileMap'
+  where
+    tileMap' = inferFully (fromJust $ inferAsFarAsPossible tileMap)
 
-inferFully :: TileMap -> Int
-inferFully = undefined
+inferFully :: TileMap -> TileMap
+inferFully tileMap = head $ inferFully' tileMap
+
+inferFully' :: TileMap -> [TileMap]
+inferFully' tileMap = case find (\(_, t) -> t == Unknown) $ Map.toList tileMap of
+  Nothing     -> [tileMap]
+  Just (p, _) -> let
+    candidates = mapMaybe (tryInsertTile p tileMap) allKnownTiles
+    candidates' = mapMaybe inferAsFarAsPossible candidates
+    in concatMap inferFully' candidates'
+
+-- Inserts the tile if it is legal to do so, i.e. we are not blocked and do not block our neighbors.
+tryInsertTile :: Pos -> TileMap -> Tile -> Maybe TileMap
+tryInsertTile p tileMap tile
+  | not weAreBlocked && not weBlock = Just $ Map.insert p tile tileMap
+  | otherwise = Nothing
+  where
+    (d1, d2) = fromJust $ tileToDirections tile
+    (other1, other2) = otherDirections d1 d2
+    facingUs = getTilesFacingUs p tileMap
+    facingAway = getTilesFacingAway p tileMap
+    weAreBlocked = elem d1 facingAway || elem d2 facingAway
+    weBlock = elem other1 facingUs || elem other2 facingUs
 
 -- Debug ----
 
