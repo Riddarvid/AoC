@@ -5,10 +5,11 @@ import           AoCUtils.Days     (Solver)
 import           AoCUtils.Geometry (Point (moveBy), Point2 (P2), findDimensions)
 import           AoCUtils.Matrices (matrixToMapList)
 import           Data.Foldable     (find)
-import           Data.Map          (Map)
+import           Data.Map          (Map, (!))
 import qualified Data.Map          as Map
 import           Data.Maybe        (catMaybes, fromJust, mapMaybe)
-import           Debug.Trace       (trace, traceShow, traceShowId)
+import           Data.Set          (Set)
+import qualified Data.Set          as Set
 
 data Tile = Obstruction | Unknown | Vertical | Horizontal | DownRight | DownLeft | UpRight | UpLeft
   deriving (Eq)
@@ -197,17 +198,19 @@ oppositeDir direction = case direction of
 -- I think that would be if a tile ever had more than two incoming connections, or more than two blocking neighbors.
 
 solve2 :: TileMap -> Integer
-solve2 tileMap = trace (showTileMap tileMap') calculateScore tileMap'
+solve2 tileMap = calculateScore tileMap'
   where
     tileMap' = inferFully (fromJust $ inferAsFarAsPossible tileMap)
 
 inferFully :: TileMap -> TileMap
 inferFully tileMap = head $ inferFully' tileMap
 
+-- Currently, I check the condition of being one complete circuit only at the end. Things can probably
+-- be sped up by verifying this throughout the process.
 inferFully' :: TileMap -> [TileMap]
 inferFully' tileMap = case find (\(_, t) -> t == Unknown) $ Map.toList tileMap of
-  Nothing     -> [tileMap]
-  Just (p, _) -> let
+  Nothing     -> if isSingleCircuit tileMap then [tileMap] else []
+  Just (p, _) -> if hasClosedCircuit tileMap then [] else let
     candidates = mapMaybe (tryInsertTile p tileMap) allKnownTiles
     candidates' = mapMaybe inferAsFarAsPossible candidates
     in concatMap inferFully' candidates'
@@ -224,6 +227,57 @@ tryInsertTile p tileMap tile
     facingAway = getTilesFacingAway p tileMap
     weAreBlocked = elem d1 facingAway || elem d2 facingAway
     weBlock = elem other1 facingUs || elem other2 facingUs
+
+isSingleCircuit :: TileMap -> Bool
+isSingleCircuit tileMap = case find (const True) $ Map.toList circuitMap of
+  Nothing     -> error "Map has no unobstructed tiles"
+  Just (startPoint, _) -> let
+    (circuit, closed) = exploreCircuit startPoint tileMap False
+    in if closed then Set.size circuit == Map.size circuitMap else False
+  where
+    circuitMap = Map.filter (/= Obstruction) tileMap
+
+-- Returns the set of explored positions. The boolean signifies whether the circuit was closed or not.
+exploreCircuit :: Pos -> TileMap -> Bool -> (Set Pos, Bool)
+exploreCircuit startPos tileMap exploreBothDirectionsIfNotClosed
+  | closed = (explored1, closed)
+  | exploreBothDirectionsIfNotClosed = (Set.union explored1 explored2, False)
+  | otherwise = (explored1, False)
+  where
+    tile = tileMap ! startPos
+    (dir1, dir2) = fromJust $ tileToDirections tile
+    next1 = startPos `moveBy` (directionToVector dir1)
+    next2 = startPos `moveBy` (directionToVector dir2)
+    (explored1, closed) = findClosedCircuit' startPos tileMap next1 dir1
+    (explored2, _) = findClosedCircuit' startPos tileMap next2 dir2
+
+-- Walks until we are back at the start
+findClosedCircuit' :: Pos -> TileMap -> Pos -> Direction -> (Set Pos, Bool)
+findClosedCircuit' startPos tileMap = go (Set.singleton startPos)
+  where
+    go :: Set Pos -> Pos -> Direction -> (Set Pos, Bool)
+    go circuit current dir
+      | current == startPos = (circuit, True)
+      | otherwise = case tileToDirections tile of
+        Just (d1, d2) -> let
+          nextDir = if oppositeDir dir == d1 then d2 else d1
+          next = current `moveBy` (directionToVector nextDir)
+          in go (Set.insert current circuit) next nextDir
+        Nothing -> (circuit, False)
+      where
+        tile = tileMap ! current
+
+hasClosedCircuit :: TileMap -> Bool
+hasClosedCircuit tileMap = hasClosedCircuit' tileMap toExplore
+  where
+    toExplore = Map.keysSet $ Map.filter (\t -> t /= Obstruction && t /= Unknown) tileMap
+
+hasClosedCircuit' :: TileMap -> Set Pos -> Bool
+hasClosedCircuit' tileMap toExplore = case find (const True) toExplore of
+  Nothing -> False
+  Just p -> let
+    (circuit, closed) = exploreCircuit p tileMap True
+    in if closed then True else hasClosedCircuit' tileMap $ Set.difference toExplore circuit
 
 -- Debug ----
 
