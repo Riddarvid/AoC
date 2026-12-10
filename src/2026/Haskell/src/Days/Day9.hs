@@ -1,5 +1,6 @@
 {-# OPTIONS_GHC -Wno-x-partial -Wno-unrecognised-warning-flags #-}
 {-# LANGUAGE InstanceSigs #-}
+{-# OPTIONS_GHC -Wno-unused-top-binds #-}
 module Days.Day9 (solve) where
 import           AoCUtils.Days     (Solver)
 import           AoCUtils.Geometry (Point (moveBy), Point2 (P2), findDimensions)
@@ -238,6 +239,7 @@ isSingleCircuit tileMap = case find (const True) $ Map.toList circuitMap of
     circuitMap = Map.filter (/= Obstruction) tileMap
 
 -- Returns the set of explored positions. The boolean signifies whether the circuit was closed or not.
+-- There is probably a more efficient solution using something like disjoint sets here.
 exploreCircuit :: Pos -> TileMap -> Bool -> (Set Pos, Bool)
 exploreCircuit startPos tileMap exploreBothDirectionsIfNotClosed
   | closed = (explored1, closed)
