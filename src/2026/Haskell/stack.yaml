@@ -41,7 +41,7 @@ packages:
 #
 extra-deps:
   - git: https://github.com/Riddarvid/aoc-utils-haskell/
-    commit: d9c5732e03b291791bcec42195f78a75b1a4f5d4
+    commit: 33ba32769c397bc1222ca5bd4885ebda4326c26d
 
 # Override default flag values for project packages and extra-deps
 # flags: {}
