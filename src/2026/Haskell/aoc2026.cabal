@@ -38,6 +38,7 @@ library
       Days.Day9
       Solvers
       Utils.Memo
+      Utils.Split
   other-modules:
       Paths_aoc2026
   autogen-modules:
