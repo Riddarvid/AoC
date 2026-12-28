@@ -9,7 +9,7 @@ import qualified Days.Day3     as Day3
 import qualified Days.Day4     as Day4
 import qualified Days.Day5     as Day5
 import qualified Days.Day6     as Day6
-import qualified Days.Day7     as Day7
+import qualified Days.Day7alt  as Day7
 import qualified Days.Day8     as Day8
 import qualified Days.Day9     as Day9
 
