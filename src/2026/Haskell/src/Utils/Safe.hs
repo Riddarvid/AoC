@@ -3,8 +3,10 @@ module Utils.Safe (
   safeHead,
   safeTail,
   safeUncons,
-  findPop
+  findPop,
+  ratioToIntegral
 ) where
+import Data.Ratio (numerator, denominator, Ratio)
 
 safeHead :: [a] -> Maybe a
 safeHead xs = fst <$> safeUncons xs
@@ -28,3 +30,8 @@ findPop p = go
         else do
           (found, xs'') <- go xs'
           return (found, x : xs'')
+
+ratioToIntegral :: (Eq a, Num a) => Ratio a -> Maybe a
+ratioToIntegral r
+  | denominator r == 1 = Just $ numerator r
+  | otherwise = Nothing

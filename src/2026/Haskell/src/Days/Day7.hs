@@ -15,14 +15,15 @@ import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as Map
 import Data.Maybe (fromJust)
 import Days.Day7.Equation (Equation (eVars, eConst), degree, mkEquation, normalize, substituteFirstVar)
+import Utils.Safe (ratioToIntegral)
 
 solve :: Solver
 solve input = let
   equations = parseInput input
-  sortedByDegree = sortBy (comparing degree <> compare) equations
-  startState = SolutionState Map.empty [] sortedByDegree
-  afterReduction = NE.last $ iterateUntilNoChange reduceStep startState
-  in (show afterReduction, "")
+  solved = solveAsFarAsPossible equations
+  part1 = solve1 solved
+  part2 = solve2 solved
+  in (showSolution part1, showSolution part2)
 
 type Pos = Point2 Rational
 
@@ -57,6 +58,29 @@ mkRelative a b v = mkEquation [(a, -1), (b, 1)] v
 mkBetween :: String -> String -> String -> PEquation
 mkBetween a b c = mkEquation [(a, -2), (b, 1), (c, 1)] (P2 0 0)
 
+-- Showing --------------------------
+
+showSolution :: Pos -> String
+showSolution (P2 x y) = show x' ++ "," ++ show y'
+  where
+    x' = fromJust $ ratioToIntegral x
+    y' = fromJust $ ratioToIntegral y
+
+-- Solution -------------------------
+
+solve1 :: Map String Pos -> Pos
+solve1 = fromJust . Map.lookup "SHOVEL"
+
+solve2 :: Map String Pos -> Pos
+solve2 = fromJust . Map.lookup "X"
+
+solveAsFarAsPossible :: [PEquation] -> Map String Pos
+solveAsFarAsPossible equations = sKnown afterReduction
+  where
+    sortedByDegree = sortBy (comparing degree <> compare) equations
+    startState = SolutionState Map.empty [] sortedByDegree
+    afterReduction = reduceAsFarAsPossible startState
+
 -- Known: The vars for which we know the exact value.
 -- Substitutions: A list of 2nd degree equations. We have substituted these in unsolved.
 -- Specifically, the first var in vars has been substituted.
@@ -67,24 +91,20 @@ data SolutionState = SolutionState {
   sUnsolved :: [PEquation]
 } deriving (Eq)
 
+reduceAsFarAsPossible :: SolutionState -> SolutionState
+reduceAsFarAsPossible = NE.last . iterateUntilNoChange reduceStep
+
+reduceStep :: SolutionState -> SolutionState
+reduceStep state = let
+  afterTrivial = solveTrivial state
+  afterSecondDegreeSubs = substituteAllSecondDegrees afterTrivial
+  afterReAddingSubstitutions = reAddSubstitutions afterSecondDegreeSubs
+  in afterReAddingSubstitutions
+
+-- Trivial ----------------------------------
+
 solveTrivial :: SolutionState -> SolutionState
 solveTrivial = NE.last . iterateUntilNoChange (substituteKnown . moveFirstDegreesToKnown) 
-
-iterateUntilNoChange :: Eq a => (a -> a) -> a -> NonEmpty a
-iterateUntilNoChange f = NE.fromList . takeUntilNoChange . iterate f
-
-takeUntilNoChange :: Eq a => [a] -> [a]
-takeUntilNoChange xs = case xs of
-  (a : b : xs') -> if a == b then [a] else a : takeUntilNoChange (b : xs')
-  _ -> xs
-
-iterateUntilNothing :: forall a. (a -> Maybe a) -> a -> NonEmpty a
-iterateUntilNothing f = go
-  where
-    go :: a -> NonEmpty a
-    go x = case f x of
-      Nothing -> NE.singleton x
-      Just y -> x <| go y
 
 moveFirstDegreesToKnown :: SolutionState -> SolutionState
 moveFirstDegreesToKnown (SolutionState known substitutions unsolved) = 
@@ -126,6 +146,9 @@ trySubstituteKnown known var coeff constAcc = case Map.lookup var known of
 
 ----------
 
+substituteAllSecondDegrees :: SolutionState -> SolutionState
+substituteAllSecondDegrees = NE.last . iterateUntilNothing substituteFirstSecondDegree
+
 substituteFirstSecondDegree :: SolutionState -> Maybe SolutionState
 substituteFirstSecondDegree (SolutionState known substitutions unsolved) = do
   firstSecondDegree <- find (\eq -> degree eq == 2) unsolved
@@ -138,12 +161,27 @@ substituteFirstSecondDegree (SolutionState known substitutions unsolved) = do
 performSubstitution :: PEquation -> [PEquation] -> Maybe [PEquation]
 performSubstitution substitution = mapM (substituteFirstVar substitution)
 
+reAddSubstitutions :: SolutionState -> SolutionState
+reAddSubstitutions (SolutionState known substitutions solved) = 
+  SolutionState known [] (substitutions ++ solved)
 
-reduceStep :: SolutionState -> SolutionState
-reduceStep state = let
-  afterTrivial = solveTrivial state
-  afterSecondDegreeSubs = NE.last $ iterateUntilNothing substituteFirstSecondDegree afterTrivial
-  in afterSecondDegreeSubs
+-- Utils --------------------------
+
+iterateUntilNoChange :: Eq a => (a -> a) -> a -> NonEmpty a
+iterateUntilNoChange f = NE.fromList . takeUntilNoChange . iterate f
+
+takeUntilNoChange :: Eq a => [a] -> [a]
+takeUntilNoChange xs = case xs of
+  (a : b : xs') -> if a == b then [a] else a : takeUntilNoChange (b : xs')
+  _ -> xs
+
+iterateUntilNothing :: forall a. (a -> Maybe a) -> a -> NonEmpty a
+iterateUntilNothing f = go
+  where
+    go :: a -> NonEmpty a
+    go x = case f x of
+      Nothing -> NE.singleton x
+      Just y -> x <| go y
 
 -- Debugging -----------------------
 
