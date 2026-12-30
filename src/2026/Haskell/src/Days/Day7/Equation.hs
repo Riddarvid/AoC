@@ -4,7 +4,8 @@ module Days.Day7.Equation (
   mkEquation,
   degree,
   normalize,
-  substituteFirstVar
+  substituteFirstVar,
+  constantToMapping
 ) where
 import Data.Ord (comparing)
 import Data.List (sortBy, intercalate)
@@ -37,8 +38,16 @@ mergeVars vars = case vars of
 
 -- Queries ------------------------------------
 
-degree :: Equation a b -> Int
+degree :: Equation s v -> Int
 degree = length . eVars 
+
+constantToMapping :: (Module s v, Fractional s, Eq s, AdditiveGroup s) => Equation s v -> Maybe (String, v)
+constantToMapping eq = case eVars eq of
+  [(var, _)] -> do
+    eq' <- normalize eq
+    let const' = agNegate $ eConst eq'
+    return (var, const')
+  _ -> Nothing
 
 -- Mutation ----------------------------------
 

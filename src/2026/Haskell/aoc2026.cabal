@@ -39,6 +39,7 @@ library
       Days.Day8
       Days.Day9
       Solvers
+      Utils.Iterate
       Utils.Memo
       Utils.Safe
       Utils.Split
