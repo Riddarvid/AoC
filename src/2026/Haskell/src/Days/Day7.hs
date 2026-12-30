@@ -13,6 +13,7 @@ import qualified Data.Map as Map
 import Data.Maybe (fromJust, mapMaybe)
 import Days.Day7.Equation (Equation, degree, mkEquation, normalize, substituteFirstVar, constantToMapping)
 import Utils.Safe (ratioToIntegral)
+import Days.Day7.Algebra (Module, Unital)
 
 solve :: Solver
 solve input = let
@@ -72,10 +73,11 @@ solve1 = fromJust . Map.lookup "SHOVEL"
 solve2 :: Map String Pos -> Pos
 solve2 = fromJust . Map.lookup "X"
 
-substituteAsFarAsPossible :: [PEquation] -> Maybe [PEquation]
+substituteAsFarAsPossible :: forall s v. (Fractional s, Eq s, Module s v, Unital s, Module s s) => 
+  [Equation s v] -> Maybe [Equation s v]
 substituteAsFarAsPossible = go []
   where
-    go :: [PEquation] -> [PEquation] -> Maybe [PEquation]
+    go :: [Equation s v] -> [Equation s v] -> Maybe [Equation s v]
     go done rest = case rest of
       [] -> Just done
       (eq : rest') -> do
